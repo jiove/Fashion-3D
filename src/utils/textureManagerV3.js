@@ -1,0 +1,343 @@
+import * as THREE from 'three';
+import { UV_REGIONS, getUVRegion, calculatePlacement } from './uvMapping';
+
+export class TextureManagerV3 {
+  constructor() {
+    this.canvas = null;
+    this.ctx = null;
+    this.texture = null;
+    this.canvasSize = 2048;
+    this.isInitialized = false;
+    
+    // Store current state
+    this.state = {
+      baseColor: '#007ACC',
+      frontLogo: null,
+      backLogo: null,
+      frontText: '',
+      backText: '',
+      frontLogoPosition: { x: 0.5, y: 0.4 },
+      frontLogoScale: 0.25,
+      backLogoPosition: { x: 0.5, y: 0.4 },
+      backLogoScale: 0.25,
+      frontTextPosition: { x: 0.5, y: 0.65 },
+      frontTextScale: 1.0,
+      backTextPosition: { x: 0.5, y: 0.65 },
+      backTextScale: 1.0,
+      textColor: '#FFFFFF',
+      fontSize: 48,
+      fontFamily: 'Arial'
+    };
+    
+    // Cache loaded images
+    this.imageCache = new Map();
+  }
+
+  initialize() {
+    if (this.isInitialized) return this.texture;
+    
+    // Create canvas
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = this.canvasSize;
+    this.canvas.height = this.canvasSize;
+    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+    
+    if (!this.ctx) {
+      console.error('Failed to get canvas context');
+      return null;
+    }
+    
+    // Initial render
+    this.render();
+    
+    // Create texture
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.flipY = false;
+    this.texture.encoding = THREE.sRGBEncoding;
+    this.texture.anisotropy = 16;
+    this.texture.needsUpdate = true;
+    
+    this.isInitialized = true;
+    return this.texture;
+  }
+
+  // Main render function - redraws everything from scratch
+  render() {
+    if (!this.ctx) return;
+    
+    // Clear canvas
+    this.ctx.clearRect(0, 0, this.canvasSize, this.canvasSize);
+    
+    // Fill with base color
+    this.ctx.fillStyle = this.state.baseColor;
+    this.ctx.fillRect(0, 0, this.canvasSize, this.canvasSize);
+    
+    // Draw front logo if exists
+    if (this.state.frontLogo && this.imageCache.has(this.state.frontLogo)) {
+      this.drawLogo(
+        this.imageCache.get(this.state.frontLogo),
+        'front',
+        this.state.frontLogoPosition,
+        this.state.frontLogoScale
+      );
+    }
+    
+    // Draw back logo if exists
+    if (this.state.backLogo && this.imageCache.has(this.state.backLogo)) {
+      this.drawLogo(
+        this.imageCache.get(this.state.backLogo),
+        'back',
+        this.state.backLogoPosition,
+        this.state.backLogoScale
+      );
+    }
+    
+    // Draw front text if exists
+    if (this.state.frontText) {
+      this.drawText(
+        this.state.frontText,
+        'front',
+        this.state.frontTextPosition,
+        this.state.frontTextScale
+      );
+    }
+    
+    // Draw back text if exists
+    if (this.state.backText) {
+      this.drawText(
+        this.state.backText,
+        'back',
+        this.state.backTextPosition,
+        this.state.backTextScale
+      );
+    }
+    
+    // Update texture
+    if (this.texture) {
+      this.texture.needsUpdate = true;
+    }
+  }
+
+  // Draw logo at specific position
+  drawLogo(img, side, position, scale) {
+    if (!this.ctx || !img) return;
+    
+    const region = getUVRegion(side);
+    const placement = calculatePlacement(region, position, scale);
+    
+    const x = placement.x * this.canvasSize;
+    const y = placement.y * this.canvasSize;
+    const width = placement.width * this.canvasSize;
+    const height = (img.height / img.width) * width;
+    
+    this.ctx.drawImage(
+      img,
+      x - width / 2,
+      y - height / 2,
+      width,
+      height
+    );
+  }
+
+  // Draw text at specific position
+  drawText(text, side, position, scale) {
+    if (!this.ctx || !text) return;
+    
+    const region = getUVRegion(side);
+    const placement = calculatePlacement(region, position, 1.0);
+    
+    const x = placement.x * this.canvasSize;
+    const y = placement.y * this.canvasSize;
+    
+    // Setup text style
+    this.ctx.font = `bold ${this.state.fontSize * scale}px ${this.state.fontFamily}`;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    
+    // Draw stroke
+    const strokeColor = this.state.baseColor === '#FFFFFF' ? '#000000' : '#FFFFFF';
+    this.ctx.strokeStyle = strokeColor;
+    this.ctx.lineWidth = 3;
+    this.ctx.strokeText(text, x, y);
+    
+    // Draw fill
+    this.ctx.fillStyle = this.state.textColor;
+    this.ctx.fillText(text, x, y);
+  }
+
+  // Update base color
+  setBaseColor(color) {
+    this.state.baseColor = color;
+    this.render();
+  }
+
+  // Set front logo
+  setFrontLogo(imageUrl) {
+    if (!imageUrl) {
+      this.state.frontLogo = null;
+      this.imageCache.delete(this.state.frontLogo);
+      this.render();
+      return Promise.resolve();
+    }
+    
+    this.state.frontLogo = imageUrl;
+    
+    // Load image if not cached
+    if (!this.imageCache.has(imageUrl)) {
+      return this.loadImage(imageUrl).then(img => {
+        this.imageCache.set(imageUrl, img);
+        this.render();
+      });
+    } else {
+      this.render();
+      return Promise.resolve();
+    }
+  }
+
+  // Set back logo
+  setBackLogo(imageUrl) {
+    if (!imageUrl) {
+      this.state.backLogo = null;
+      this.imageCache.delete(this.state.backLogo);
+      this.render();
+      return Promise.resolve();
+    }
+    
+    this.state.backLogo = imageUrl;
+    
+    // Load image if not cached
+    if (!this.imageCache.has(imageUrl)) {
+      return this.loadImage(imageUrl).then(img => {
+        this.imageCache.set(imageUrl, img);
+        this.render();
+      });
+    } else {
+      this.render();
+      return Promise.resolve();
+    }
+  }
+
+  // Update front logo position
+  updateFrontLogoPosition(position) {
+    this.state.frontLogoPosition = position;
+    this.render();
+  }
+
+  // Update front logo scale
+  updateFrontLogoScale(scale) {
+    this.state.frontLogoScale = scale;
+    this.render();
+  }
+
+  // Update back logo position
+  updateBackLogoPosition(position) {
+    this.state.backLogoPosition = position;
+    this.render();
+  }
+
+  // Update back logo scale
+  updateBackLogoScale(scale) {
+    this.state.backLogoScale = scale;
+    this.render();
+  }
+
+  // Set front text
+  setFrontText(text) {
+    this.state.frontText = text;
+    this.render();
+  }
+
+  // Set back text
+  setBackText(text) {
+    this.state.backText = text;
+    this.render();
+  }
+
+  // Update front text position
+  updateFrontTextPosition(position) {
+    this.state.frontTextPosition = position;
+    this.render();
+  }
+
+  // Update front text scale
+  updateFrontTextScale(scale) {
+    this.state.frontTextScale = scale;
+    this.render();
+  }
+
+  // Update back text position
+  updateBackTextPosition(position) {
+    this.state.backTextPosition = position;
+    this.render();
+  }
+
+  // Update back text scale
+  updateBackTextScale(scale) {
+    this.state.backTextScale = scale;
+    this.render();
+  }
+
+  // Update text properties
+  updateTextProperties(color, fontSize, fontFamily) {
+    this.state.textColor = color || this.state.textColor;
+    this.state.fontSize = fontSize || this.state.fontSize;
+    this.state.fontFamily = fontFamily || this.state.fontFamily;
+    this.render();
+  }
+
+  // Load image helper
+  loadImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  // Clear everything
+  clear() {
+    this.state = {
+      baseColor: '#007ACC',
+      frontLogo: null,
+      backLogo: null,
+      frontText: '',
+      backText: '',
+      frontLogoPosition: { x: 0.5, y: 0.4 },
+      frontLogoScale: 0.25,
+      backLogoPosition: { x: 0.5, y: 0.4 },
+      backLogoScale: 0.25,
+      frontTextPosition: { x: 0.5, y: 0.65 },
+      frontTextScale: 1.0,
+      backTextPosition: { x: 0.5, y: 0.65 },
+      backTextScale: 1.0,
+      textColor: '#FFFFFF',
+      fontSize: 48,
+      fontFamily: 'Arial'
+    };
+    
+    this.imageCache.clear();
+    this.render();
+  }
+
+  // Get texture
+  getTexture() {
+    return this.texture;
+  }
+
+  // Dispose
+  dispose() {
+    if (this.texture) {
+      this.texture.dispose();
+    }
+    this.canvas = null;
+    this.ctx = null;
+    this.texture = null;
+    this.imageCache.clear();
+    this.isInitialized = false;
+  }
+}
+
+export default TextureManagerV3;

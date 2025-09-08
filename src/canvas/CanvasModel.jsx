@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { Environment, Center, OrbitControls, PresentationControls } from '@react-three/drei';
-import { PoloShirtModelV3 } from './PoloShirtModelV3';
+import { PoloShirtModelV4 } from './PoloShirtModelV4';
 import { CameraRig } from './CameraRig';
 import { Suspense } from 'react';
 
@@ -49,7 +49,7 @@ export function CanvasModel() {
         <Suspense fallback={null}>
           <CameraRig>
             <Center>
-              <PoloShirtModelV3 />
+              <PoloShirtModelV4 />
             </Center>
           </CameraRig>
         </Suspense>
