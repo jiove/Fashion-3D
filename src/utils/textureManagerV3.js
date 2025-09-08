@@ -14,6 +14,8 @@ export class TextureManagerV3 {
       baseColor: '#007ACC',
       frontLogo: null,
       backLogo: null,
+      frontLogos: [], // Array of front logos
+      backLogos: [], // Array of back logos
       frontText: '',
       backText: '',
       frontLogoPosition: { x: 0.5, y: 0.4 },
@@ -53,7 +55,7 @@ export class TextureManagerV3 {
     // Create texture
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.flipY = false;
-    this.texture.encoding = THREE.sRGBEncoding;
+    this.texture.colorSpace = THREE.SRGBColorSpace; // Updated for Three.js r152+
     this.texture.anisotropy = 16;
     this.texture.needsUpdate = true;
     
@@ -72,7 +74,31 @@ export class TextureManagerV3 {
     this.ctx.fillStyle = this.state.baseColor;
     this.ctx.fillRect(0, 0, this.canvasSize, this.canvasSize);
     
-    // Draw front logo if exists
+    // Draw multiple front logos
+    for (const logo of this.state.frontLogos) {
+      if (logo.url && this.imageCache.has(logo.url)) {
+        this.drawLogo(
+          this.imageCache.get(logo.url),
+          'front',
+          logo.position,
+          logo.scale
+        );
+      }
+    }
+    
+    // Draw multiple back logos
+    for (const logo of this.state.backLogos) {
+      if (logo.url && this.imageCache.has(logo.url)) {
+        this.drawLogo(
+          this.imageCache.get(logo.url),
+          'back',
+          logo.position,
+          logo.scale
+        );
+      }
+    }
+    
+    // Draw legacy single front logo if exists
     if (this.state.frontLogo && this.imageCache.has(this.state.frontLogo)) {
       this.drawLogo(
         this.imageCache.get(this.state.frontLogo),
@@ -82,7 +108,7 @@ export class TextureManagerV3 {
       );
     }
     
-    // Draw back logo if exists
+    // Draw legacy single back logo if exists
     if (this.state.backLogo && this.imageCache.has(this.state.backLogo)) {
       this.drawLogo(
         this.imageCache.get(this.state.backLogo),
@@ -284,6 +310,113 @@ export class TextureManagerV3 {
     this.state.fontFamily = fontFamily || this.state.fontFamily;
     this.render();
   }
+  
+  // Multiple logos methods
+  setFrontLogos(logos) {
+    this.state.frontLogos = logos;
+    
+    // Load all logo images
+    const loadPromises = logos.map(logo => {
+      if (logo.url && !this.imageCache.has(logo.url)) {
+        return this.loadImage(logo.url).then(img => {
+          this.imageCache.set(logo.url, img);
+        }).catch(err => console.error('Failed to load logo:', err));
+      }
+      return Promise.resolve();
+    });
+    
+    Promise.all(loadPromises).then(() => {
+      this.render();
+    });
+  }
+  
+  setBackLogos(logos) {
+    this.state.backLogos = logos;
+    
+    // Load all logo images
+    const loadPromises = logos.map(logo => {
+      if (logo.url && !this.imageCache.has(logo.url)) {
+        return this.loadImage(logo.url).then(img => {
+          this.imageCache.set(logo.url, img);
+        }).catch(err => console.error('Failed to load logo:', err));
+      }
+      return Promise.resolve();
+    });
+    
+    Promise.all(loadPromises).then(() => {
+      this.render();
+    });
+  }
+  
+  addFrontLogo(logoUrl) {
+    const newLogo = {
+      id: Date.now(),
+      url: logoUrl,
+      position: { x: 0.5, y: 0.4 },
+      scale: 0.25
+    };
+    
+    this.state.frontLogos.push(newLogo);
+    
+    if (!this.imageCache.has(logoUrl)) {
+      this.loadImage(logoUrl).then(img => {
+        this.imageCache.set(logoUrl, img);
+        this.render();
+      });
+    } else {
+      this.render();
+    }
+    
+    return newLogo;
+  }
+  
+  addBackLogo(logoUrl) {
+    const newLogo = {
+      id: Date.now(),
+      url: logoUrl,
+      position: { x: 0.5, y: 0.4 },
+      scale: 0.25
+    };
+    
+    this.state.backLogos.push(newLogo);
+    
+    if (!this.imageCache.has(logoUrl)) {
+      this.loadImage(logoUrl).then(img => {
+        this.imageCache.set(logoUrl, img);
+        this.render();
+      });
+    } else {
+      this.render();
+    }
+    
+    return newLogo;
+  }
+  
+  updateFrontLogoById(id, updates) {
+    const logo = this.state.frontLogos.find(l => l.id === id);
+    if (logo) {
+      Object.assign(logo, updates);
+      this.render();
+    }
+  }
+  
+  updateBackLogoById(id, updates) {
+    const logo = this.state.backLogos.find(l => l.id === id);
+    if (logo) {
+      Object.assign(logo, updates);
+      this.render();
+    }
+  }
+  
+  removeFrontLogo(id) {
+    this.state.frontLogos = this.state.frontLogos.filter(l => l.id !== id);
+    this.render();
+  }
+  
+  removeBackLogo(id) {
+    this.state.backLogos = this.state.backLogos.filter(l => l.id !== id);
+    this.render();
+  }
 
   // Load image helper
   loadImage(url) {
@@ -303,6 +436,8 @@ export class TextureManagerV3 {
       baseColor: '#007ACC',
       frontLogo: null,
       backLogo: null,
+      frontLogos: [],
+      backLogos: [],
       frontText: '',
       backText: '',
       frontLogoPosition: { x: 0.5, y: 0.4 },

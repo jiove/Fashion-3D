@@ -4,6 +4,8 @@ import { PlayfulPositionControl } from './PlayfulPositionControl';
 
 export function PlayfulConfiguratorUI() {
   const [activeTab, setActiveTab] = useState('color');
+  const [selectedFrontLogoId, setSelectedFrontLogoId] = useState(null);
+  const [selectedBackLogoId, setSelectedBackLogoId] = useState(null);
   
   const {
     baseColor,
@@ -12,6 +14,14 @@ export function PlayfulConfiguratorUI() {
     setFrontLogo,
     backLogo,
     setBackLogo,
+    frontLogos,
+    backLogos,
+    addFrontLogo,
+    addBackLogo,
+    removeFrontLogo,
+    removeBackLogo,
+    updateFrontLogo,
+    updateBackLogo,
     frontText,
     setFrontText,
     backText,
@@ -360,70 +370,246 @@ export function PlayfulConfiguratorUI() {
 
       {activeTab === 'logo' && (
         <div>
+          {/* Front Logos Section */}
           <div style={styles.section}>
-            <label style={styles.label}>📍 Front Logo</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => handleFileUpload(e, setFrontLogo)}
-              style={styles.fileInput}
-              id="front-logo-upload"
-            />
-            <label htmlFor="front-logo-upload" style={styles.uploadButton}>
-              📤 Upload Front Logo
+            <label style={styles.label}>
+              👔 Front Logos 
+              <span style={{ 
+                fontSize: '12px', 
+                color: frontLogos.length === 0 ? '#ef4444' : '#22c55e',
+                marginLeft: '8px' 
+              }}>
+                ({frontLogos.length}/5)
+              </span>
             </label>
-            {frontLogo && (
+            
+            {/* Add Logo Button */}
+            {frontLogos.length < 5 && (
               <>
-                <img src={frontLogo} style={styles.preview} alt="Front Logo" />
-                <PlayfulPositionControl
-                  position={frontLogoPosition}
-                  scale={frontLogoScale}
-                  onPositionChange={setFrontLogoPosition}
-                  onScaleChange={setFrontLogoScale}
-                  label="Front Logo"
-                  color="#667eea"
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onload = (event) => {
+                        const newLogo = addFrontLogo(event.target.result);
+                        if (newLogo && newLogo.id) {
+                          setSelectedFrontLogoId(newLogo.id);
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                  style={styles.fileInput}
+                  id="front-logo-add"
                 />
-                <button
-                  onClick={() => setFrontLogo(null)}
-                  style={{ ...styles.actionButton, ...styles.secondaryButton }}
-                >
-                  🗑️ Remove Logo
-                </button>
+                <label htmlFor="front-logo-add" style={{
+                  ...styles.uploadButton,
+                  background: frontLogos.length === 0 
+                    ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+                    : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                }}>
+                  {frontLogos.length === 0 ? '🎯 Add First Logo' : `➕ Add Logo #${frontLogos.length + 1}`}
+                </label>
               </>
             )}
+            
+            {/* Logo Layers List */}
+            {frontLogos.map((logo, index) => (
+              <div
+                key={logo.id}
+                style={{
+                  padding: '12px',
+                  background: selectedFrontLogoId === logo.id ? '#e0e7ff' : '#f9fafb',
+                  borderRadius: '8px',
+                  marginBottom: '10px',
+                  border: selectedFrontLogoId === logo.id ? '2px solid #667eea' : '2px solid transparent',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                onClick={() => setSelectedFrontLogoId(logo.id)}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <img 
+                    src={logo.url} 
+                    style={{ 
+                      width: '50px', 
+                      height: '50px', 
+                      objectFit: 'contain',
+                      background: 'white',
+                      borderRadius: '4px',
+                      padding: '4px'
+                    }} 
+                    alt={`Logo ${index + 1}`} 
+                  />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+                      Logo {index + 1}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#6b7280' }}>
+                      Pos: {Math.round(logo.position.x * 100)}%, {Math.round(logo.position.y * 100)}% | Scale: {Math.round(logo.scale * 100)}%
+                    </div>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeFrontLogo(logo.id);
+                      if (selectedFrontLogoId === logo.id) {
+                        setSelectedFrontLogoId(null);
+                      }
+                    }}
+                    style={{
+                      padding: '6px',
+                      background: '#ef4444',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      fontSize: '16px'
+                    }}
+                  >
+                    🗑️
+                  </button>
+                </div>
+                
+                {/* Controls for selected logo */}
+                {selectedFrontLogoId === logo.id && (
+                  <div style={{ marginTop: '10px' }}>
+                    <PlayfulPositionControl
+                      position={logo.position}
+                      scale={logo.scale}
+                      onPositionChange={(pos) => updateFrontLogo(logo.id, { position: pos })}
+                      onScaleChange={(scale) => updateFrontLogo(logo.id, { scale })}
+                      label={`Logo ${index + 1}`}
+                      color="#667eea"
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
 
+          {/* Back Logos Section */}
           <div style={styles.section}>
-            <label style={styles.label}>📍 Back Logo</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => handleFileUpload(e, setBackLogo)}
-              style={styles.fileInput}
-              id="back-logo-upload"
-            />
-            <label htmlFor="back-logo-upload" style={styles.uploadButton}>
-              📤 Upload Back Logo
+            <label style={styles.label}>
+              🔙 Back Logos
+              <span style={{ 
+                fontSize: '12px', 
+                color: backLogos.length === 0 ? '#ef4444' : '#22c55e',
+                marginLeft: '8px' 
+              }}>
+                ({backLogos.length}/5)
+              </span>
             </label>
-            {backLogo && (
+            
+            {/* Add Logo Button */}
+            {backLogos.length < 5 && (
               <>
-                <img src={backLogo} style={styles.preview} alt="Back Logo" />
-                <PlayfulPositionControl
-                  position={backLogoPosition}
-                  scale={backLogoScale}
-                  onPositionChange={setBackLogoPosition}
-                  onScaleChange={setBackLogoScale}
-                  label="Back Logo"
-                  color="#764ba2"
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onload = (event) => {
+                        const newLogo = addBackLogo(event.target.result);
+                        if (newLogo && newLogo.id) {
+                          setSelectedBackLogoId(newLogo.id);
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                  style={styles.fileInput}
+                  id="back-logo-add"
                 />
-                <button
-                  onClick={() => setBackLogo(null)}
-                  style={{ ...styles.actionButton, ...styles.secondaryButton }}
-                >
-                  🗑️ Remove Logo
-                </button>
+                <label htmlFor="back-logo-add" style={{
+                  ...styles.uploadButton,
+                  background: backLogos.length === 0 
+                    ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+                    : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                }}>
+                  {backLogos.length === 0 ? '🎯 Add First Logo' : `➕ Add Logo #${backLogos.length + 1}`}
+                </label>
               </>
             )}
+            
+            {/* Logo Layers List */}
+            {backLogos.map((logo, index) => (
+              <div
+                key={logo.id}
+                style={{
+                  padding: '12px',
+                  background: selectedBackLogoId === logo.id ? '#e0e7ff' : '#f9fafb',
+                  borderRadius: '8px',
+                  marginBottom: '10px',
+                  border: selectedBackLogoId === logo.id ? '2px solid #667eea' : '2px solid transparent',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                onClick={() => setSelectedBackLogoId(logo.id)}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <img 
+                    src={logo.url} 
+                    style={{ 
+                      width: '50px', 
+                      height: '50px', 
+                      objectFit: 'contain',
+                      background: 'white',
+                      borderRadius: '4px',
+                      padding: '4px'
+                    }} 
+                    alt={`Logo ${index + 1}`} 
+                  />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+                      Logo {index + 1}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#6b7280' }}>
+                      Pos: {Math.round(logo.position.x * 100)}%, {Math.round(logo.position.y * 100)}% | Scale: {Math.round(logo.scale * 100)}%
+                    </div>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeBackLogo(logo.id);
+                      if (selectedBackLogoId === logo.id) {
+                        setSelectedBackLogoId(null);
+                      }
+                    }}
+                    style={{
+                      padding: '6px',
+                      background: '#ef4444',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      fontSize: '16px'
+                    }}
+                  >
+                    🗑️
+                  </button>
+                </div>
+                
+                {/* Controls for selected logo */}
+                {selectedBackLogoId === logo.id && (
+                  <div style={{ marginTop: '10px' }}>
+                    <PlayfulPositionControl
+                      position={logo.position}
+                      scale={logo.scale}
+                      onPositionChange={(pos) => updateBackLogo(logo.id, { position: pos })}
+                      onScaleChange={(scale) => updateBackLogo(logo.id, { scale })}
+                      label={`Logo ${index + 1}`}
+                      color="#764ba2"
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       )}

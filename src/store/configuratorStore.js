@@ -3,8 +3,10 @@ import { create } from 'zustand';
 const useConfiguratorStore = create((set) => ({
   // Stato configurazione
   baseColor: '#007ACC',
-  frontLogo: null,
-  backLogo: null,
+  frontLogo: null, // Legacy single logo support
+  backLogo: null, // Legacy single logo support
+  frontLogos: [], // New: Array of front logos with positions and scales
+  backLogos: [], // New: Array of back logos with positions and scales
   frontText: '',
   backText: '',
   sleeveText: '',
@@ -14,7 +16,7 @@ const useConfiguratorStore = create((set) => ({
   fontSize: 48,
   fontFamily: 'Arial',
   
-  // Logo positioning and scaling
+  // Logo positioning and scaling (for legacy single logo)
   frontLogoPosition: { x: 0.5, y: 0.4 },
   frontLogoScale: 0.25,
   backLogoPosition: { x: 0.5, y: 0.4 },
@@ -55,6 +57,48 @@ const useConfiguratorStore = create((set) => ({
   setCurrentSide: (side) => set({ currentSide: side }),
   setEditMode: (mode) => set({ editMode: mode }),
   
+  // Multiple logos actions
+  addFrontLogo: (logo) => {
+    const newLogo = {
+      id: Date.now() + Math.random(), // More unique ID
+      url: logo,
+      position: { x: 0.5, y: 0.4 },
+      scale: 0.25
+    };
+    set((state) => ({
+      frontLogos: [...state.frontLogos, newLogo]
+    }));
+    return newLogo;
+  },
+  addBackLogo: (logo) => {
+    const newLogo = {
+      id: Date.now() + Math.random(), // More unique ID
+      url: logo,
+      position: { x: 0.5, y: 0.4 },
+      scale: 0.25
+    };
+    set((state) => ({
+      backLogos: [...state.backLogos, newLogo]
+    }));
+    return newLogo;
+  },
+  removeFrontLogo: (id) => set((state) => ({
+    frontLogos: state.frontLogos.filter(logo => logo.id !== id)
+  })),
+  removeBackLogo: (id) => set((state) => ({
+    backLogos: state.backLogos.filter(logo => logo.id !== id)
+  })),
+  updateFrontLogo: (id, updates) => set((state) => ({
+    frontLogos: state.frontLogos.map(logo =>
+      logo.id === id ? { ...logo, ...updates } : logo
+    )
+  })),
+  updateBackLogo: (id, updates) => set((state) => ({
+    backLogos: state.backLogos.map(logo =>
+      logo.id === id ? { ...logo, ...updates } : logo
+    )
+  })),
+  
   // Logo positioning actions
   setFrontLogoPosition: (position) => set({ frontLogoPosition: position }),
   setFrontLogoScale: (scale) => set({ frontLogoScale: scale }),
@@ -72,6 +116,8 @@ const useConfiguratorStore = create((set) => ({
     baseColor: '#007ACC',
     frontLogo: null,
     backLogo: null,
+    frontLogos: [],
+    backLogos: [],
     frontText: '',
     backText: '',
     sleeveText: '',

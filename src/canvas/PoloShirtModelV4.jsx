@@ -15,6 +15,8 @@ export function PoloShirtModelV4() {
     baseColor,
     frontLogo,
     backLogo,
+    frontLogos,
+    backLogos,
     frontText,
     backText,
     collarColor,
@@ -139,6 +141,18 @@ export function PoloShirtModelV4() {
     if (!textureManager || !textureRef.current) return;
     textureManager.updateTextProperties(textColor, fontSize, fontFamily);
   }, [textColor, fontSize, fontFamily, textureManager]);
+  
+  // Update multiple front logos
+  useEffect(() => {
+    if (!textureManager || !textureRef.current) return;
+    textureManager.setFrontLogos(frontLogos);
+  }, [frontLogos, textureManager]);
+  
+  // Update multiple back logos
+  useEffect(() => {
+    if (!textureManager || !textureRef.current) return;
+    textureManager.setBackLogos(backLogos);
+  }, [backLogos, textureManager]);
 
   // Apply texture to model
   useEffect(() => {

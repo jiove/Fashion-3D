@@ -2,6 +2,7 @@ import useConfiguratorStore from '../store/configuratorStore';
 import { ColorPicker } from './ColorPicker';
 import { FilePicker } from './FilePicker';
 import { TextInput } from './TextInput';
+import { MultiLogoManager } from './MultiLogoManager';
 import { useState } from 'react';
 
 export function ConfiguratorUI() {
@@ -77,28 +78,38 @@ export function ConfiguratorUI() {
       <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '24px' }}>Polo Shirt Configurator</h2>
         
         {/* View Toggle */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+        <div style={{ marginBottom: '24px' }}>
+          <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>
             View Side
           </label>
-          <div className="flex space-x-2">
+          <div style={{ display: 'flex', gap: '8px' }}>
             <button
               onClick={() => setCurrentSide('front')}
-              className={`flex-1 py-2 px-4 rounded-lg transition-colors ${
-                currentSide === 'front'
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
+              style={{
+                flex: 1,
+                padding: '8px 16px',
+                borderRadius: '8px',
+                transition: 'all 0.3s',
+                background: currentSide === 'front' ? '#3b82f6' : '#e5e7eb',
+                color: currentSide === 'front' ? 'white' : '#374151',
+                border: 'none',
+                cursor: 'pointer'
+              }}
             >
               Front
             </button>
             <button
               onClick={() => setCurrentSide('back')}
-              className={`flex-1 py-2 px-4 rounded-lg transition-colors ${
-                currentSide === 'back'
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
+              style={{
+                flex: 1,
+                padding: '8px 16px',
+                borderRadius: '8px',
+                transition: 'all 0.3s',
+                background: currentSide === 'back' ? '#3b82f6' : '#e5e7eb',
+                color: currentSide === 'back' ? 'white' : '#374151',
+                border: 'none',
+                cursor: 'pointer'
+              }}
             >
               Back
             </button>
@@ -106,25 +117,34 @@ export function ConfiguratorUI() {
         </div>
 
         {/* Tabs */}
-        <div className="flex space-x-1 mb-6 bg-gray-100 rounded-lg p-1">
+        <div style={{ display: 'flex', gap: '4px', marginBottom: '24px', background: '#f3f4f6', borderRadius: '8px', padding: '4px' }}>
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 py-2 px-3 rounded-md transition-all ${
-                activeTab === tab.id
-                  ? 'bg-white shadow-sm'
-                  : 'hover:bg-gray-50'
-              }`}
+              style={{
+                flex: 1,
+                padding: '8px 12px',
+                borderRadius: '6px',
+                transition: 'all 0.2s',
+                background: activeTab === tab.id ? 'white' : 'transparent',
+                boxShadow: activeTab === tab.id ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                border: 'none',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '4px'
+              }}
             >
-              <span className="text-lg mr-1">{tab.icon}</span>
-              <span className="text-sm">{tab.label}</span>
+              <span style={{ fontSize: '18px' }}>{tab.icon}</span>
+              <span style={{ fontSize: '14px' }}>{tab.label}</span>
             </button>
           ))}
         </div>
 
         {/* Tab Content */}
-        <div className="space-y-4">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {activeTab === 'color' && (
             <>
               <ColorPicker
@@ -152,16 +172,9 @@ export function ConfiguratorUI() {
 
           {activeTab === 'logo' && (
             <>
-              <FilePicker
-                label="Front Logo"
-                value={frontLogo}
-                onChange={setFrontLogo}
-              />
-              <FilePicker
-                label="Back Logo"
-                value={backLogo}
-                onChange={setBackLogo}
-              />
+              {/* Multiple Logos Manager - Main Feature */}
+              <MultiLogoManager side="front" />
+              <MultiLogoManager side="back" />
             </>
           )}
 
@@ -186,8 +199,8 @@ export function ConfiguratorUI() {
                 placeholder="Enter sleeve text"
               />
               
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
                   Font Size
                 </label>
                 <input
@@ -196,19 +209,26 @@ export function ConfiguratorUI() {
                   max="100"
                   value={fontSize}
                   onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="w-full"
+                  style={{ width: '100%' }}
                 />
-                <span className="text-sm text-gray-600">{fontSize}px</span>
+                <span style={{ fontSize: '14px', color: '#6b7280' }}>{fontSize}px</span>
               </div>
 
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
                   Font Family
                 </label>
                 <select
                   value={fontFamily}
                   onChange={(e) => setFontFamily(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    border: '1px solid #d1d5db',
+                    borderRadius: '8px',
+                    outline: 'none',
+                    fontSize: '14px'
+                  }}
                 >
                   <option value="Arial">Arial</option>
                   <option value="Times New Roman">Times New Roman</option>
@@ -228,7 +248,7 @@ export function ConfiguratorUI() {
                 value={fabricTexture}
                 onChange={setFabricTexture}
               />
-              <p className="text-sm text-gray-600">
+              <p style={{ fontSize: '14px', color: '#6b7280' }}>
                 Upload a seamless texture to apply to the entire shirt
               </p>
             </>
@@ -236,22 +256,55 @@ export function ConfiguratorUI() {
         </div>
 
         {/* Action Buttons */}
-        <div className="mt-8 space-y-2">
+        <div style={{ marginTop: '32px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <button
             onClick={handleScreenshot}
-            className="w-full py-2 px-4 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+            style={{
+              width: '100%',
+              padding: '8px 16px',
+              background: '#10b981',
+              color: 'white',
+              borderRadius: '8px',
+              border: 'none',
+              cursor: 'pointer',
+              transition: 'background 0.3s'
+            }}
+            onMouseEnter={(e) => e.target.style.background = '#059669'}
+            onMouseLeave={(e) => e.target.style.background = '#10b981'}
           >
             📸 Take Screenshot
           </button>
           <button
             onClick={handleExport}
-            className="w-full py-2 px-4 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+            style={{
+              width: '100%',
+              padding: '8px 16px',
+              background: '#3b82f6',
+              color: 'white',
+              borderRadius: '8px',
+              border: 'none',
+              cursor: 'pointer',
+              transition: 'background 0.3s'
+            }}
+            onMouseEnter={(e) => e.target.style.background = '#2563eb'}
+            onMouseLeave={(e) => e.target.style.background = '#3b82f6'}
           >
             💾 Export Configuration
           </button>
           <button
             onClick={resetConfiguration}
-            className="w-full py-2 px-4 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+            style={{
+              width: '100%',
+              padding: '8px 16px',
+              background: '#6b7280',
+              color: 'white',
+              borderRadius: '8px',
+              border: 'none',
+              cursor: 'pointer',
+              transition: 'background 0.3s'
+            }}
+            onMouseEnter={(e) => e.target.style.background = '#4b5563'}
+            onMouseLeave={(e) => e.target.style.background = '#6b7280'}
           >
             🔄 Reset All
           </button>
@@ -264,7 +317,6 @@ export function ConfiguratorUI() {
             </button>
           )}
         </div>
-      </div>
     </div>
   );
 }

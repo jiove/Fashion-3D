@@ -9,8 +9,12 @@ export function PlayfulPositionControl({
   color = "#2563eb"
 }) {
   const [isDragging, setIsDragging] = useState(false);
+  const [isPinching, setIsPinching] = useState(false);
+  const [initialPinchDistance, setInitialPinchDistance] = useState(0);
+  const [initialScale, setInitialScale] = useState(scale);
   const containerRef = useRef(null);
   const ballRef = useRef(null);
+  const touchesRef = useRef([]);
 
   const handleMouseDown = (e) => {
     setIsDragging(true);
@@ -36,39 +40,114 @@ export function PlayfulPositionControl({
   };
 
   const handleTouchStart = (e) => {
-    setIsDragging(true);
     e.preventDefault();
+    touchesRef.current = Array.from(e.touches);
+    
+    if (e.touches.length === 2) {
+      // Start pinch gesture
+      setIsPinching(true);
+      setIsDragging(false);
+      
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const distance = Math.hypot(
+        touch2.clientX - touch1.clientX,
+        touch2.clientY - touch1.clientY
+      );
+      setInitialPinchDistance(distance);
+      setInitialScale(scale);
+    } else if (e.touches.length === 1) {
+      // Start drag gesture
+      setIsDragging(true);
+      setIsPinching(false);
+    }
   };
 
   const handleTouchMove = (e) => {
-    if (!isDragging || !containerRef.current) return;
+    e.preventDefault();
     
-    const touch = e.touches[0];
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = (touch.clientX - rect.left) / rect.width;
-    const y = (touch.clientY - rect.top) / rect.height;
-    
-    const clampedX = Math.max(0, Math.min(1, x));
-    const clampedY = Math.max(0, Math.min(1, y));
-    
-    onPositionChange({ x: clampedX, y: clampedY });
+    if (e.touches.length === 2 && isPinching) {
+      // Handle pinch gesture for scaling
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const currentDistance = Math.hypot(
+        touch2.clientX - touch1.clientX,
+        touch2.clientY - touch1.clientY
+      );
+      
+      if (initialPinchDistance > 0) {
+        const pinchScale = currentDistance / initialPinchDistance;
+        const newScale = Math.max(0.1, Math.min(1, initialScale * pinchScale));
+        onScaleChange(newScale);
+      }
+      
+      // Also update position to center of pinch
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const centerX = (touch1.clientX + touch2.clientX) / 2;
+        const centerY = (touch1.clientY + touch2.clientY) / 2;
+        const x = (centerX - rect.left) / rect.width;
+        const y = (centerY - rect.top) / rect.height;
+        
+        const clampedX = Math.max(0, Math.min(1, x));
+        const clampedY = Math.max(0, Math.min(1, y));
+        onPositionChange({ x: clampedX, y: clampedY });
+      }
+    } else if (e.touches.length === 1 && isDragging && !isPinching && containerRef.current) {
+      // Handle single touch drag
+      const touch = e.touches[0];
+      const rect = containerRef.current.getBoundingClientRect();
+      const x = (touch.clientX - rect.left) / rect.width;
+      const y = (touch.clientY - rect.top) / rect.height;
+      
+      const clampedX = Math.max(0, Math.min(1, x));
+      const clampedY = Math.max(0, Math.min(1, y));
+      
+      onPositionChange({ x: clampedX, y: clampedY });
+    }
+  };
+  
+  const handleTouchEnd = (e) => {
+    if (e.touches.length === 0) {
+      setIsDragging(false);
+      setIsPinching(false);
+      setInitialPinchDistance(0);
+    } else if (e.touches.length === 1) {
+      // Switch from pinch to drag
+      setIsPinching(false);
+      setIsDragging(true);
+    }
+  };
+  
+  // Handle MacBook trackpad pinch zoom
+  const handleWheel = (e) => {
+    // Check if it's a pinch gesture (ctrl key is pressed on trackpad pinch)
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      // Calculate new scale based on wheel delta
+      const scaleDelta = e.deltaY * -0.01;
+      const newScale = Math.max(0.1, Math.min(1, scale + scaleDelta));
+      onScaleChange(newScale);
+    }
   };
 
   useEffect(() => {
-    if (isDragging) {
+    if (isDragging || isPinching) {
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
-      document.addEventListener('touchmove', handleTouchMove);
-      document.addEventListener('touchend', handleMouseUp);
+      document.addEventListener('touchmove', handleTouchMove, { passive: false });
+      document.addEventListener('touchend', handleTouchEnd);
       
       return () => {
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
         document.removeEventListener('touchmove', handleTouchMove);
-        document.removeEventListener('touchend', handleMouseUp);
+        document.removeEventListener('touchend', handleTouchEnd);
       };
     }
-  }, [isDragging]);
+  }, [isDragging, isPinching]);
 
   const styles = {
     container: {
@@ -92,10 +171,12 @@ export function PlayfulPositionControl({
       background: 'linear-gradient(145deg, #f3f4f6 0%, #e5e7eb 100%)',
       borderRadius: '16px',
       border: '2px solid #e5e7eb',
-      cursor: isDragging ? 'grabbing' : 'grab',
+      cursor: isDragging || isPinching ? 'grabbing' : 'grab',
       overflow: 'hidden',
       marginBottom: '16px',
-      boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.06)'
+      boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.06)',
+      touchAction: 'none', // Prevent browser zoom on touch
+      userSelect: 'none'
     },
     grid: {
       position: 'absolute',
@@ -142,7 +223,7 @@ export function PlayfulPositionControl({
       boxShadow: '0 4px 12px rgba(0,0,0,0.2), 0 0 0 1px rgba(0,0,0,0.1)',
       transform: 'translate(-50%, -50%)',
       transition: isDragging ? 'none' : 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-      cursor: isDragging ? 'grabbing' : 'grab',
+      cursor: isDragging || isPinching ? 'grabbing' : 'grab',
       zIndex: 10
     },
     emoji: {
@@ -216,6 +297,9 @@ export function PlayfulPositionControl({
     <div style={styles.container}>
       <label style={styles.label}>
         🎮 {label} Position & Scale
+        <span style={{ fontSize: '11px', color: '#6b7280', fontWeight: 'normal' }}>
+          (Trackpad: pinch to scale | Mobile: 2 fingers)
+        </span>
       </label>
       
       {/* Position Control */}
@@ -224,6 +308,7 @@ export function PlayfulPositionControl({
         style={styles.positionArea}
         onMouseDown={handleMouseDown}
         onTouchStart={handleTouchStart}
+        onWheel={handleWheel}
       >
         {/* Grid */}
         <div style={styles.grid} />
@@ -241,13 +326,13 @@ export function PlayfulPositionControl({
             ...styles.ball,
             left: `${position.x * 100}%`,
             top: `${position.y * 100}%`,
-            transform: isDragging 
+            transform: isDragging || isPinching
               ? 'translate(-50%, -50%) scale(1.2)' 
               : 'translate(-50%, -50%)'
           }}
         >
           <span style={styles.emoji}>
-            {isDragging ? '😊' : '🎯'}
+            {isPinching ? '🤏' : isDragging ? '😊' : '🎯'}
           </span>
         </div>
         
