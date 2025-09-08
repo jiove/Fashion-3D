@@ -22,7 +22,15 @@ export function PoloShirtModelV3() {
     textColor,
     fontSize,
     fontFamily,
-    currentSide
+    currentSide,
+    frontLogoPosition,
+    frontLogoScale,
+    backLogoPosition,
+    backLogoScale,
+    frontTextPosition,
+    frontTextScale,
+    backTextPosition,
+    backTextScale
   } = useConfiguratorStore();
 
   // Initialize texture manager
@@ -49,24 +57,24 @@ export function PoloShirtModelV3() {
     if (!textureManager || !textureRef.current) return;
     
     if (frontLogo) {
-      textureManager.addLogo(frontLogo, 'front', { x: 0.5, y: 0.4 }, 0.25)
+      textureManager.addLogo(frontLogo, 'front', frontLogoPosition, frontLogoScale)
         .catch(err => console.error('Error loading front logo:', err));
     } else {
       textureManager.removeLogo('front');
     }
-  }, [frontLogo, textureManager]);
+  }, [frontLogo, frontLogoPosition, frontLogoScale, textureManager]);
 
   // Handle back logo
   useEffect(() => {
     if (!textureManager || !textureRef.current) return;
     
     if (backLogo) {
-      textureManager.addLogo(backLogo, 'back', { x: 0.5, y: 0.4 }, 0.25)
+      textureManager.addLogo(backLogo, 'back', backLogoPosition, backLogoScale)
         .catch(err => console.error('Error loading back logo:', err));
     } else {
       textureManager.removeLogo('back');
     }
-  }, [backLogo, textureManager]);
+  }, [backLogo, backLogoPosition, backLogoScale, textureManager]);
 
   // Handle front text
   useEffect(() => {
@@ -74,8 +82,8 @@ export function PoloShirtModelV3() {
     
     if (frontText) {
       textureManager.addText(frontText, 'front', {
-        position: { x: 0.5, y: 0.65 },
-        fontSize: fontSize,
+        position: frontTextPosition,
+        fontSize: fontSize * frontTextScale,
         fontFamily: fontFamily,
         color: textColor,
         strokeColor: baseColor === '#FFFFFF' ? '#000000' : '#FFFFFF',
@@ -84,7 +92,7 @@ export function PoloShirtModelV3() {
     } else {
       textureManager.removeText('front');
     }
-  }, [frontText, fontSize, fontFamily, textColor, baseColor, textureManager]);
+  }, [frontText, frontTextPosition, frontTextScale, fontSize, fontFamily, textColor, baseColor, textureManager]);
 
   // Handle back text
   useEffect(() => {
@@ -92,8 +100,8 @@ export function PoloShirtModelV3() {
     
     if (backText) {
       textureManager.addText(backText, 'back', {
-        position: { x: 0.5, y: 0.65 },
-        fontSize: fontSize,
+        position: backTextPosition,
+        fontSize: fontSize * backTextScale,
         fontFamily: fontFamily,
         color: textColor,
         strokeColor: baseColor === '#FFFFFF' ? '#000000' : '#FFFFFF',
@@ -102,7 +110,7 @@ export function PoloShirtModelV3() {
     } else {
       textureManager.removeText('back');
     }
-  }, [backText, fontSize, fontFamily, textColor, baseColor, textureManager]);
+  }, [backText, backTextPosition, backTextScale, fontSize, fontFamily, textColor, baseColor, textureManager]);
 
   // Apply texture to model
   useEffect(() => {

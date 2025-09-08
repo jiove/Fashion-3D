@@ -1,5 +1,5 @@
 import { CanvasModel } from './canvas/CanvasModel';
-import { RefinedConfiguratorUI } from './components/RefinedConfiguratorUI';
+import { PlayfulConfiguratorUI } from './components/PlayfulConfiguratorUI';
 import './App.css';
 
 function App() {
@@ -22,7 +22,7 @@ function App() {
         overflowY: 'auto',
         zIndex: 50
       }}>
-        <RefinedConfiguratorUI />
+        <PlayfulConfiguratorUI />
       </div>
       
       {/* Header */}

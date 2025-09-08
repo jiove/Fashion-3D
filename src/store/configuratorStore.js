@@ -14,6 +14,18 @@ const useConfiguratorStore = create((set) => ({
   fontSize: 48,
   fontFamily: 'Arial',
   
+  // Logo positioning and scaling
+  frontLogoPosition: { x: 0.5, y: 0.4 },
+  frontLogoScale: 0.25,
+  backLogoPosition: { x: 0.5, y: 0.4 },
+  backLogoScale: 0.25,
+  
+  // Text positioning and scaling
+  frontTextPosition: { x: 0.5, y: 0.65 },
+  frontTextScale: 1.0,
+  backTextPosition: { x: 0.5, y: 0.65 },
+  backTextScale: 1.0,
+  
   // Texture state
   fabricTexture: null,
   normalMap: null,
@@ -43,6 +55,18 @@ const useConfiguratorStore = create((set) => ({
   setCurrentSide: (side) => set({ currentSide: side }),
   setEditMode: (mode) => set({ editMode: mode }),
   
+  // Logo positioning actions
+  setFrontLogoPosition: (position) => set({ frontLogoPosition: position }),
+  setFrontLogoScale: (scale) => set({ frontLogoScale: scale }),
+  setBackLogoPosition: (position) => set({ backLogoPosition: position }),
+  setBackLogoScale: (scale) => set({ backLogoScale: scale }),
+  
+  // Text positioning actions
+  setFrontTextPosition: (position) => set({ frontTextPosition: position }),
+  setFrontTextScale: (scale) => set({ frontTextScale: scale }),
+  setBackTextPosition: (position) => set({ backTextPosition: position }),
+  setBackTextScale: (scale) => set({ backTextScale: scale }),
+  
   // Reset configuration
   resetConfiguration: () => set({
     baseColor: '#007ACC',
@@ -59,6 +83,14 @@ const useConfiguratorStore = create((set) => ({
     fabricTexture: null,
     normalMap: null,
     roughnessMap: null,
+    frontLogoPosition: { x: 0.5, y: 0.4 },
+    frontLogoScale: 0.25,
+    backLogoPosition: { x: 0.5, y: 0.4 },
+    backLogoScale: 0.25,
+    frontTextPosition: { x: 0.5, y: 0.65 },
+    frontTextScale: 1.0,
+    backTextPosition: { x: 0.5, y: 0.65 },
+    backTextScale: 1.0,
   }),
   
   // Export configuration
@@ -77,6 +109,14 @@ const useConfiguratorStore = create((set) => ({
       fontSize: state.fontSize,
       fontFamily: state.fontFamily,
       fabricTexture: state.fabricTexture,
+      frontLogoPosition: state.frontLogoPosition,
+      frontLogoScale: state.frontLogoScale,
+      backLogoPosition: state.backLogoPosition,
+      backLogoScale: state.backLogoScale,
+      frontTextPosition: state.frontTextPosition,
+      frontTextScale: state.frontTextScale,
+      backTextPosition: state.backTextPosition,
+      backTextScale: state.backTextScale,
     };
   }
 }));
