@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="2048" height="2048" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="2048" height="2048" fill="white"/>
+  
+  <!-- Grid for reference -->
+  <defs>
+    <pattern id="grid" width="128" height="128" patternUnits="userSpaceOnUse">
+      <path d="M 128 0 L 0 0 0 128" fill="none" stroke="rgba(200,200,200,0.3)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="2048" height="2048" fill="url(#grid)"/>
+  
+  <!-- Front Panel -->
+  <g id="front">
+    <rect x="102" y="410" width="819" height="1228" fill="none" stroke="red" stroke-width="2" opacity="0.5"/>
+    <text x="512" y="1024" font-family="Arial" font-size="72" fill="red" text-anchor="middle" opacity="0.5">FRONT</text>
+  </g>
+  
+  <!-- Back Panel -->
+  <g id="back">
+    <rect x="1126" y="410" width="819" height="1228" fill="none" stroke="green" stroke-width="2" opacity="0.5"/>
+    <text x="1536" y="1024" font-family="Arial" font-size="72" fill="green" text-anchor="middle" opacity="0.5">BACK</text>
+  </g>
+  
+  <!-- Collar -->
+  <g id="collar">
+    <rect x="717" y="1740" width="614" height="205" fill="none" stroke="blue" stroke-width="2" opacity="0.5"/>
+    <text x="1024" y="1843" font-family="Arial" font-size="48" fill="blue" text-anchor="middle" opacity="0.5">COLLAR</text>
+  </g>
+  
+  <!-- Left Sleeve -->
+  <g id="left-sleeve">
+    <rect x="154" y="1689" width="205" height="307" fill="none" stroke="orange" stroke-width="2" opacity="0.5"/>
+    <text x="256" y="1843" font-family="Arial" font-size="36" fill="orange" text-anchor="middle" opacity="0.5">L</text>
+  </g>
+  
+  <!-- Right Sleeve -->
+  <g id="right-sleeve">
+    <rect x="1689" y="1689" width="205" height="307" fill="none" stroke="purple" stroke-width="2" opacity="0.5"/>
+    <text x="1792" y="1843" font-family="Arial" font-size="36" fill="purple" text-anchor="middle" opacity="0.5">R</text>
+  </g>
+  
+  <!-- Reference lines -->
+  <line x1="1024" y1="0" x2="1024" y2="2048" stroke="rgba(0,0,0,0.1)" stroke-width="1" stroke-dasharray="10,5"/>
+  <line x1="0" y1="1024" x2="2048" y2="1024" stroke="rgba(0,0,0,0.1)" stroke-width="1" stroke-dasharray="10,5"/>
+</svg>
