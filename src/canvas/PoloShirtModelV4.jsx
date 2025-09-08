@@ -1,5 +1,6 @@
 import { useGLTF } from '@react-three/drei';
-import { useEffect, useRef, useMemo } from 'react';
+import { useEffect, useRef, useMemo, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import useConfiguratorStore from '../store/configuratorStore';
 import { TextureManagerV3 } from '../utils/textureManagerV3';
@@ -10,6 +11,13 @@ export function PoloShirtModelV4() {
   const textureManager = useMemo(() => new TextureManagerV3(), []);
   const textureRef = useRef(null);
   const materialRef = useRef(null);
+  
+  // Mouse drag rotation state
+  const [isDragging, setIsDragging] = useState(false);
+  const [rotation, setRotation] = useState(0);
+  const dragStart = useRef({ x: 0 });
+  const rotationStart = useRef(0);
+  const { size } = useThree();
   
   const {
     baseColor,
@@ -34,6 +42,48 @@ export function PoloShirtModelV4() {
     backTextPosition,
     backTextScale
   } = useConfiguratorStore();
+
+  // Handle mouse events for rotation
+  useEffect(() => {
+    const handleMouseDown = (e) => {
+      if (e.button === 0) { // Left click only
+        setIsDragging(true);
+        dragStart.current = { x: e.clientX };
+        rotationStart.current = rotation;
+      }
+    };
+
+    const handleMouseMove = (e) => {
+      if (isDragging) {
+        const deltaX = e.clientX - dragStart.current.x;
+        const rotationSpeed = 0.01;
+        setRotation(rotationStart.current + deltaX * rotationSpeed);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    window.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('mouseleave', handleMouseUp);
+
+    return () => {
+      window.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('mouseleave', handleMouseUp);
+    };
+  }, [isDragging, rotation]);
+
+  // Apply rotation to mesh
+  useFrame(() => {
+    if (meshRef.current) {
+      meshRef.current.rotation.y = rotation;
+    }
+  });
 
   // Initialize texture manager
   useEffect(() => {
@@ -141,6 +191,18 @@ export function PoloShirtModelV4() {
     if (!textureManager || !textureRef.current) return;
     textureManager.updateTextProperties(textColor, fontSize, fontFamily);
   }, [textColor, fontSize, fontFamily, textureManager]);
+
+  // Update collar color
+  useEffect(() => {
+    if (!textureManager || !textureRef.current) return;
+    textureManager.setCollarColor(collarColor);
+  }, [collarColor, textureManager]);
+
+  // Update buttons color
+  useEffect(() => {
+    if (!textureManager || !textureRef.current) return;
+    textureManager.setButtonsColor(buttonsColor);
+  }, [buttonsColor, textureManager]);
   
   // Update multiple front logos
   useEffect(() => {
@@ -161,59 +223,31 @@ export function PoloShirtModelV4() {
     meshRef.current.traverse((child) => {
       if (!child.isMesh) return;
       
-      // Main body - apply dynamic texture
-      const isMainBody = child.name.toLowerCase().includes('shirt') || 
-                        child.name.toLowerCase().includes('body') ||
-                        child.name.toLowerCase().includes('polo') ||
-                        child === meshRef.current.children[0];
-      
-      if (isMainBody) {
-        if (!materialRef.current) {
-          // Create new material once
-          materialRef.current = new THREE.MeshStandardMaterial({
-            map: textureRef.current,
-            roughness: 0.7,
-            metalness: 0.0,
-            side: THREE.DoubleSide
-          });
-        } else {
-          // Update existing material
-          materialRef.current.map = textureRef.current;
-          materialRef.current.needsUpdate = true;
-        }
-        
-        child.material = materialRef.current;
+      // Apply the same texture to all meshes since we're handling colors via UV
+      if (!materialRef.current) {
+        // Create new material once
+        materialRef.current = new THREE.MeshStandardMaterial({
+          map: textureRef.current,
+          roughness: 0.7,
+          metalness: 0.0,
+          side: THREE.DoubleSide
+        });
+      } else {
+        // Update existing material
+        materialRef.current.map = textureRef.current;
+        materialRef.current.needsUpdate = true;
       }
       
-      // Collar - separate color
-      if (child.name.toLowerCase().includes('collar')) {
-        if (!child.userData.originalMaterial) {
-          child.userData.originalMaterial = child.material.clone();
-        }
-        child.material = child.userData.originalMaterial;
-        child.material.color = new THREE.Color(collarColor);
-      }
-      
-      // Buttons - separate color
-      if (child.name.toLowerCase().includes('button')) {
-        if (!child.userData.originalMaterial) {
-          child.userData.originalMaterial = new THREE.MeshStandardMaterial({
-            color: buttonsColor,
-            roughness: 0.3,
-            metalness: 0.7
-          });
-        }
-        child.material = child.userData.originalMaterial;
-        child.material.color = new THREE.Color(buttonsColor);
-      }
+      child.material = materialRef.current;
     });
-  }, [textureRef.current, collarColor, buttonsColor]);
+  }, [textureRef.current]);
 
-  // Rotate model based on view
+  // Rotate model based on view button
   useEffect(() => {
-    if (meshRef.current) {
-      const targetRotation = currentSide === 'back' ? Math.PI : 0;
-      meshRef.current.rotation.y = targetRotation;
+    if (currentSide === 'back') {
+      setRotation(Math.PI);
+    } else {
+      setRotation(0);
     }
   }, [currentSide]);
 
@@ -251,33 +285,9 @@ export function PoloShirtModelV4() {
           map={textureRef.current}
           roughness={0.7}
           metalness={0.0}
+          side={THREE.DoubleSide}
         />
       </mesh>
-      
-      {/* Additional meshes for collar, buttons, etc. */}
-      {Object.entries(nodes).map(([key, node]) => {
-        if (!node.geometry || node === mainNode) return null;
-        
-        const isCollar = node.name.toLowerCase().includes('collar');
-        const isButton = node.name.toLowerCase().includes('button');
-        
-        if (!isCollar && !isButton) return null;
-        
-        return (
-          <mesh
-            key={key}
-            geometry={node.geometry}
-            castShadow
-            receiveShadow
-          >
-            <meshStandardMaterial
-              color={isCollar ? collarColor : isButton ? buttonsColor : '#FFFFFF'}
-              roughness={isButton ? 0.3 : 0.7}
-              metalness={isButton ? 0.7 : 0.0}
-            />
-          </mesh>
-        );
-      })}
     </group>
   );
 }

@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { Environment, Center, OrbitControls, PresentationControls } from '@react-three/drei';
+import { Environment, Center, OrbitControls } from '@react-three/drei';
 import { PoloShirtModelV4 } from './PoloShirtModelV4';
 import { CameraRig } from './CameraRig';
 import { Suspense } from 'react';
@@ -17,7 +17,7 @@ export function CanvasModel() {
     <div className="w-full h-full">
       <Canvas
         shadows
-        camera={{ position: [0, 0, 5], fov: 25 }}
+        camera={{ position: [0, 0, 2.5], fov: 25 }}
         gl={{ 
           preserveDrawingBuffer: true,
           antialias: true,
@@ -57,10 +57,16 @@ export function CanvasModel() {
         <OrbitControls
           enablePan={false}
           enableZoom={true}
-          minDistance={3}
-          maxDistance={10}
-          minPolarAngle={Math.PI / 4}
-          maxPolarAngle={Math.PI - Math.PI / 4}
+          enableRotate={false}
+          minDistance={1.5}
+          maxDistance={5}
+          rotateSpeed={0}
+          enableDamping={false}
+          mouseButtons={{
+            LEFT: null,    // Disabled - we'll handle with model rotation
+            MIDDLE: 1,     // ZOOM
+            RIGHT: null    // Disabled
+          }}
         />
       </Canvas>
       

@@ -12,6 +12,8 @@ export class TextureManagerV3 {
     // Store current state
     this.state = {
       baseColor: '#007ACC',
+      collarColor: null, // Separate collar color
+      buttonsColor: null, // Separate buttons color
       frontLogo: null,
       backLogo: null,
       frontLogos: [], // Array of front logos
@@ -73,6 +75,50 @@ export class TextureManagerV3 {
     // Fill with base color
     this.ctx.fillStyle = this.state.baseColor;
     this.ctx.fillRect(0, 0, this.canvasSize, this.canvasSize);
+    
+    // Draw collar areas if custom color is set
+    if (this.state.collarColor) {
+      this.ctx.fillStyle = this.state.collarColor;
+      // Left collar piece (bottom left of UV map)
+      this.ctx.fillRect(
+        this.canvasSize * 0.055,
+        this.canvasSize * 0.81,
+        this.canvasSize * 0.39,
+        this.canvasSize * 0.14
+      );
+      // Right collar piece (bottom right of UV map)
+      this.ctx.fillRect(
+        this.canvasSize * 0.535,
+        this.canvasSize * 0.81,
+        this.canvasSize * 0.39,
+        this.canvasSize * 0.14
+      );
+    }
+    
+    // Draw button areas if custom color is set
+    if (this.state.buttonsColor) {
+      this.ctx.fillStyle = this.state.buttonsColor;
+      // Top button (far right of UV map)
+      this.ctx.beginPath();
+      this.ctx.arc(
+        this.canvasSize * 0.915,
+        this.canvasSize * 0.855,
+        this.canvasSize * 0.025,
+        0,
+        Math.PI * 2
+      );
+      this.ctx.fill();
+      // Bottom button (far right of UV map)
+      this.ctx.beginPath();
+      this.ctx.arc(
+        this.canvasSize * 0.965,
+        this.canvasSize * 0.895,
+        this.canvasSize * 0.025,
+        0,
+        Math.PI * 2
+      );
+      this.ctx.fill();
+    }
     
     // Draw multiple front logos
     for (const logo of this.state.frontLogos) {
@@ -194,6 +240,18 @@ export class TextureManagerV3 {
   // Update base color
   setBaseColor(color) {
     this.state.baseColor = color;
+    this.render();
+  }
+
+  // Update collar color
+  setCollarColor(color) {
+    this.state.collarColor = color;
+    this.render();
+  }
+
+  // Update buttons color
+  setButtonsColor(color) {
+    this.state.buttonsColor = color;
     this.render();
   }
 
@@ -434,6 +492,8 @@ export class TextureManagerV3 {
   clear() {
     this.state = {
       baseColor: '#007ACC',
+      collarColor: null,
+      buttonsColor: null,
       frontLogo: null,
       backLogo: null,
       frontLogos: [],
